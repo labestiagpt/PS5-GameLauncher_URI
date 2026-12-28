@@ -1227,6 +1227,9 @@ function start() {
   ipcMain.handle('game:launch', async (_e, id) => {
     const g = library.find(id);
     if (!g) throw new Error('Game not found');
+    if (g.platform === 'ps5' || g.launch?.type === 'ps5-folder') {
+      throw new Error('This is an imported PS5 folder. A compatible PS5 emulator is required to launch it.');
+    }
     // Already running: bring it back instead of starting a second copy.
     if (monitor.get(id)) return continueGame(id);
     monitor.noteLaunch(id);
