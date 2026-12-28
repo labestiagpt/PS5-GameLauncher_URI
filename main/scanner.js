@@ -178,8 +178,41 @@ async function findBestExe(dir, folderName, depth = 0, budget = { n: 0 }) {
  * contain shortcuts are scanned too; sub-folders without shortcuts are treated
  * as game install folders and the best executable inside is picked.
  */
+/**
+ * Recognise an already-extracted PlayStation 5 content folder. This is
+ * library detection only: PS5 content is not a Windows executable and must
+ * never be guessed/launched as an arbitrary .exe found in the dump.
+ */
+async function describePs5Folder(dir, libraryFolder = dir) {
+  const paramFile = path.join(dir, 'sce_sys', 'param.json');
+  const ebootFile = path.join(dir, 'eboot.bin');
+  if (!fs.existsSync(paramFile) || !fs.existsSync(ebootFile)) return null;
+  let param;
+  try {
+    param = JSON.parse((await fsp.readFile(paramFile, 'utf8')).replace(/^\\uFEFF/, ''));
+  } catch {
+    return null;
+  }
+  const title = tidyName(param.titleName || param.title || param.name || path.basename(dir));
+  const contentId = String(param.contentId || param.content_id || '').trim();
+  return {
+    id: hashId('ps5', contentId || dir),
+    name: title || path.basename(dir),
+    source: 'folder',
+    platform: 'ps5',
+    contentId: contentId || null,
+    path: dir,
+    folder: libraryFolder,
+    installDir: dir,
+    launch: { type: 'ps5-folder', target: dir },
+    ps5Import: { format: 'extracted-folder', paramFile, ebootFile },
+  };
+}
+
 async function scanFolder(folder) {
   const games = [];
+  const rootPs5 = await describePs5Folder(folder, folder);
+  if (rootPs5) return [rootPs5];
   let entries;
   try {
     entries = await fsp.readdir(folder, { withFileTypes: true });
@@ -199,6 +232,11 @@ async function scanFolder(folder) {
   for (const e of entries) {
     if (!e.isDirectory() || e.name.startsWith('.') || e.name.startsWith('$')) continue;
     const full = path.join(folder, e.name);
+    const ps5 = await describePs5Folder(full, folder);
+    if (ps5) {
+      games.push(ps5);
+      continue;
+    }
     let sub;
     try {
       sub = await fsp.readdir(full, { withFileTypes: true });
