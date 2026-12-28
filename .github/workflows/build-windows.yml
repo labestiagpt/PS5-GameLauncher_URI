@@ -9,6 +9,7 @@ on:
       - 'main/**'
       - 'renderer/**'
       - 'scripts/**'
+      - 'tests/**'
       - 'package.json'
       - 'package-lock.json'
   workflow_dispatch:
@@ -37,6 +38,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Test PS5 folder import
+        run: node --test tests/ps5-folder-import.test.cjs
 
       - name: Build Windows installer and portable ZIP
         run: npm run dist -- --publish never
