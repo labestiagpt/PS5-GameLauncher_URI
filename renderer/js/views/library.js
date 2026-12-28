@@ -38,6 +38,7 @@ const SOURCES = [
   { value: 'switch', label: 'Nintendo Switch' },
   { value: 'switch2', label: 'Nintendo Switch 2' },
   { value: 'playstation', label: 'PlayStation (Emulated)' },
+  { value: 'ps5', label: 'PlayStation 5 (Imported)' },
   { value: 'gcwii', label: 'GameCube and Wii' },
   { value: 'wiiu', label: 'Wii U' },
   { value: 'pc', label: 'Shortcuts & PC' },
@@ -267,6 +268,7 @@ export class LibraryView {
         if (this.source === 'switch') return src === 'SWITCH';
         if (this.source === 'switch2') return src === 'SWITCH 2';
         if (this.source === 'playstation') return g.source === 'emulator' && /^ps\d$/.test(g.platform || '');
+        if (this.source === 'ps5') return g.platform === 'ps5';
         if (this.source === 'gcwii') return g.source === 'emulator' && (g.platform === 'gc' || g.platform === 'wii');
         if (this.source === 'wiiu') return g.source === 'emulator' && g.platform === 'wiiu';
         return src === 'PC';
