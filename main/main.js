@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, protocol, net, shell, Menu, globalShortcut, session } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, net, shell, Menu, globalShortcut, session, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
@@ -1227,8 +1227,41 @@ function start() {
   ipcMain.handle('game:launch', async (_e, id) => {
     const g = library.find(id);
     if (!g) throw new Error('Game not found');
+    // PS5 imports are launched through a user-selected KytyPS5 CLI executable.
+    // Kyty's documented interface is: kyty_emulator.exe --game "<game folder>".
     if (g.platform === 'ps5' || g.launch?.type === 'ps5-folder') {
-      throw new Error('This is an imported PS5 folder. A compatible PS5 emulator is required to launch it.');
+      const gameDir = path.resolve(g.path || g.installDir || '');
+      const eboot = path.join(gameDir, 'eboot.bin');
+      if (!gameDir || !fs.existsSync(eboot)) {
+        throw new Error('The imported PS5 game folder is incomplete: eboot.bin was not found.');
+      }
+      let conf = (settings.data.emulators || {}).ps5 || {};
+      let emulatorExe = conf.exe;
+      if (!emulatorExe || !fs.existsSync(emulatorExe)) {
+        const picked = await dialog.showOpenDialog(win || undefined, {
+          title: 'Select KytyPS5 emulator (kyty_emulator.exe)',
+          properties: ['openFile'],
+          filters: [{ name: 'KytyPS5 Emulator', extensions: ['exe'] }],
+        });
+        if (picked.canceled || !picked.filePaths?.[0]) throw new Error('Emulator selection cancelled.');
+        emulatorExe = path.resolve(picked.filePaths[0]);
+        if (!/^kyty_emulator(?:[-_.][a-z0-9]+)*\.exe$/i.test(path.basename(emulatorExe))) {
+          throw new Error('Select the KytyPS5 command-line executable named kyty_emulator.exe.');
+        }
+        settings.data.emulators = { ...(settings.data.emulators || {}), ps5: { exe: emulatorExe } };
+        settings.saveNow();
+        send('settings:changed', settings.data);
+      }
+      if (!fs.existsSync(emulatorExe)) throw new Error('KytyPS5 emulator executable not found: ' + emulatorExe);
+      // Set the runtime launch target so the existing process/window monitor can
+      // track Kyty just like any other emulator process.
+      g.exe = emulatorExe;
+      g.launch = {
+        type: 'exe',
+        target: emulatorExe,
+        args: `--game "${gameDir}"`,
+        cwd: path.dirname(emulatorExe),
+      };
     }
     // Already running: bring it back instead of starting a second copy.
     if (monitor.get(id)) return continueGame(id);
