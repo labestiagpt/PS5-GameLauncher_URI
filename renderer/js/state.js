@@ -230,6 +230,7 @@ const PLATFORM_LABELS = { switch: 'SWITCH', switch2: 'SWITCH 2', ps1: 'PS1', ps2
 const CONSOLE_NAMES = { ps1: 'PlayStation', ps2: 'PlayStation 2', ps3: 'PlayStation 3', ps4: 'PlayStation 4', ps5: 'PlayStation 5', vita: 'PlayStation Vita', '3ds': 'Nintendo 3DS', gc: 'Nintendo GameCube', wii: 'Wii', wiiu: 'Wii U' };
 
 export function sourceLabel(g) {
+  if (g.platform === 'ps5') return 'PS5';
   if (g.source === 'steam') return 'STEAM';
   if (g.source === 'epic') return 'EPIC';
   if (g.source === 'xbox') return 'XBOX';
