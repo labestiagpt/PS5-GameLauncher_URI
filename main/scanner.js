@@ -189,7 +189,7 @@ async function describePs5Folder(dir, libraryFolder = dir) {
   if (!fs.existsSync(paramFile) || !fs.existsSync(ebootFile)) return null;
   let param;
   try {
-    param = JSON.parse((await fsp.readFile(paramFile, 'utf8')).replace(/^\\uFEFF/, ''));
+    param = JSON.parse((await fsp.readFile(paramFile, 'utf8')).replace(/^\uFEFF/, ''));
   } catch {
     return null;
   }
