@@ -400,6 +400,11 @@ function watchGameShown(id) {
  */
 export async function launchGame(game, { from = null } = {}) {
   if (!game || launching || continuing || closing.size) return;
+  // PS5 folders can be catalogued, but Windows cannot execute PS5 binaries.
+  if (game.platform === 'ps5' || game.launch?.type === 'ps5-folder') {
+    pushNotification({ error: true, title: game.name, body: 'Imported PS5 folder. Launching requires a compatible PS5 emulator; this entry is library-only.', icon: 'info', kind: 'game', gameId: game.id });
+    return;
+  }
   // Owned on Steam but not on this PC: download it instead.
   if (!isInstalled(game)) return startInstall(game);
   if (state.running.has(game.id)) return continueGame(game, { from });
